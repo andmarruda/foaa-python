@@ -31,6 +31,7 @@ dependencies = []
 mcp = ["mcp>=1.0"]              # McpSessionConnection (FOAA is an MCP client only)
 anthropic = ["anthropic>=1.0"]  # AnthropicModel
 openai = ["openai>=1.40"]       # OpenAICompatibleModel
+yaml = ["pyyaml>=6"]            # Seed.from_file("flower.yaml")
 
 [project.urls]
 Repository = "https://github.com/andmarruda/foaa-python"
@@ -38,6 +39,8 @@ Repository = "https://github.com/andmarruda/foaa-python"
 [dependency-groups]
 dev = [
     "pytest>=8",
+    "pyyaml>=6",
+    "types-pyyaml>=6",
     "pytest-asyncio>=0.24",
     "mypy>=1.11",
     "ruff>=0.6",

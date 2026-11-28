@@ -76,6 +76,7 @@ from foaa.governance import (
     ReviewGate,
     ReviewRequest,
 )
+from foaa.seed import Seed, SeedError
 
 __version__ = "0.1.0.dev0"
 
@@ -130,6 +131,8 @@ __all__ = [
     "Risk",
     "RiskLevel",
     "RunContext",
+    "Seed",
+    "SeedError",
     "Skill",
     "StaticPlanning",
     "Step",

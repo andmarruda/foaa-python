@@ -82,6 +82,22 @@ role, the policy, and the evidence contract; execution belongs to whatever runti
 With deterministic strategies (`StaticPlanning`, `ThresholdReinference`,
 `RepairLoopReinference`) the center needs no model at all.
 
+### Seeds: the agentic definition as data
+
+A **seed** (`flower.yaml`, JSON or TOML) declares the center and its petals: persona
+(`prompt`/`prompt_file`), `skills`, `policy`, `effort`, the plan, and the reinference. It
+never says who executes: harnesses and models are injected by name when it grows.
+
+```python
+center = Seed.from_file("flower.yaml").grow(harnesses={"claude": make_claude_code})
+decision = await center.handle("Create a Counter component")
+```
+
+Persona and allowed skills reach any harness through `HarnessTask.system_prompt`. Errors
+name the exact path (`petals.coder.harness: unknown harness 'x'`). A center without a model
+requires `planning.steps` and defaults to deterministic reinference. See
+`examples/frontend/flower.yaml`.
+
 ---
 
 ## 2. Package map and layers
@@ -97,8 +113,9 @@ foaa/
     ├── root/          Retriever port (RAG) + in-memory retriever           (layer 4)
     ├── branches/      McpConnection port + MCP SDK adapter (client only)   (layer 4)
     ├── runtime.py     CapabilityKit, Configurable, AgentHarness            (layer 5)
-    ├── petals/        Petal                                                 (layer 6)
+    ├── petals/        PetalPort, ModelPetal, HarnessPetal, CommandPetal     (layer 6)
     └── anther/        Anther, planning and reinference strategies          (layer 7)
+seed/                  Seed: flower.yaml → Anther                            (layer 8)
 ```
 
 Each layer imports only from the layers below it. `tests/architecture/` fails the build if

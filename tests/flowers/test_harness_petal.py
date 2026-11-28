@@ -192,3 +192,50 @@ async def test_harness_agents_default_to_medium_effort() -> None:
     await HarnessPetal("coder", harness).run(Assignment("coder", "x"), _ctx())
     await HarnessPetal("deep", harness, effort="high").run(Assignment("deep", "x"), _ctx())
     assert [t.effort for t in harness.tasks] == ["medium", "high"]
+
+
+# -- the agent definition travels to the harness ------------------------------------------------
+
+
+async def test_role_prompt_and_allowed_skills_reach_the_harness() -> None:
+    from foaa import Skill
+
+    harness = FakeHarness(outcome("ok"))
+    petal = HarnessPetal(
+        "frontend",
+        harness,
+        prompt="You are a senior React engineer.",
+        skills=[
+            Skill.from_text("react-conventions", "Use function components."),
+            Skill.from_text("secret-sauce", "Internal only."),
+        ],
+        policy=Policy.for_petal("frontend", skills={"react-*"}),
+    )
+    ctx = _ctx()
+
+    await petal.run(Assignment("frontend", "build it"), ctx)
+
+    task = harness.tasks[0]
+    assert task.role_prompt == "You are a senior React engineer."
+    assert [s.name for s in task.skills] == ["react-conventions"]
+    assert "Use function components." in task.system_prompt
+    assert "Internal only." not in task.system_prompt
+    denied = ctx.bus.events(event_types.ACTION_DENIED)  # type: ignore[attr-defined]
+    assert [e.payload["action"] for e in denied] == ["skill:secret-sauce"]
+
+
+async def test_harness_petal_has_the_same_definition_setters_as_a_model_petal() -> None:
+    from foaa import Skill
+
+    harness = FakeHarness(outcome("ok"))
+    petal = (
+        HarnessPetal("p", harness)
+        .set_prompt("role")
+        .add_skill(Skill.from_text("s", "do"))
+        .set_description("desc")
+        .set_effort("high")
+    )
+    await petal.run(Assignment("p", "x"), _ctx())
+    task = harness.tasks[0]
+    assert (task.role_prompt, task.effort, petal.description) == ("role", "high", "desc")
+    assert [s.name for s in task.skills] == ["s"]

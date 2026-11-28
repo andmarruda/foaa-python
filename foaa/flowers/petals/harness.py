@@ -15,7 +15,7 @@ Governance happens at two moments, because FOAA cannot intercept a harness' own 
 
 from __future__ import annotations
 
-from collections.abc import Sequence
+from collections.abc import Iterable, Sequence
 from dataclasses import dataclass, field
 from typing import Protocol, runtime_checkable
 
@@ -27,6 +27,7 @@ from foaa.flowers.common import (
     PetalResult,
     Risk,
     RunContext,
+    Skill,
     TaskStatus,
 )
 from foaa.governance import Policy
@@ -85,6 +86,18 @@ class HarnessTask:
     upstream: tuple[UpstreamResult, ...] = ()
     correlation_id: str | None = None
     effort: str = DEFAULT_EFFORT  # "low" | "medium" | "high" | ...; the adapter maps it
+    role_prompt: str = ""  # who this agent is: the petal's definition, not the task
+    skills: tuple[Skill, ...] = ()  # only the skills the policy allows
+
+    @property
+    def system_prompt(self) -> str:
+        """The agent definition rendered as text, ready for ``--append-system-prompt`` & co."""
+        parts = [self.role_prompt.strip()] if self.role_prompt.strip() else []
+        if self.skills:
+            parts.append(
+                "# Skills available to you\n\n" + "\n\n".join(s.render() for s in self.skills)
+            )
+        return "\n\n".join(parts)
 
 
 @dataclass(frozen=True, slots=True)
@@ -131,6 +144,8 @@ class HarnessPetal:
         harness: HarnessPort,
         *,
         description: str = "",
+        prompt: str = "",
+        skills: Iterable[Skill] = (),
         policy: Policy | None = None,
         effort: str = DEFAULT_EFFORT,
     ) -> None:
@@ -139,15 +154,54 @@ class HarnessPetal:
         self.name = name
         self.description = description
         self.harness = harness
+        self.prompt = prompt
+        self.skills = list(skills)
         self.effort = effort
         self.policy = policy or Policy.for_petal(f"{name}-default")
 
     def __repr__(self) -> str:
         return f"HarnessPetal(name={self.name!r}, harness={type(self.harness).__name__})"
 
+    # -- the agent definition (same setters as a ModelPetal, ADR 0001) ----------------------
+
     def set_policy(self, policy: Policy) -> HarnessPetal:
         self.policy = policy
         return self
+
+    def set_prompt(self, prompt: str) -> HarnessPetal:
+        self.prompt = prompt
+        return self
+
+    def set_skills(self, skills: Iterable[Skill]) -> HarnessPetal:
+        self.skills = list(skills)
+        return self
+
+    def add_skill(self, skill: Skill) -> HarnessPetal:
+        self.skills.append(skill)
+        return self
+
+    def set_description(self, description: str) -> HarnessPetal:
+        self.description = description
+        return self
+
+    def set_effort(self, effort: str) -> HarnessPetal:
+        self.effort = effort
+        return self
+
+    async def _governed_skills(self, ctx: RunContext) -> tuple[Skill, ...]:
+        allowed: list[Skill] = []
+        for skill in self.skills:
+            action = Action(ActionKind.SKILL, skill.name)
+            decision = self.policy.evaluate(action)
+            if decision.allowed:
+                allowed.append(skill)
+                continue
+            await self._emit(
+                ctx,
+                types.ACTION_DENIED,
+                {"action": action.describe(), "reason": decision.reason, "audit": "pre_flight"},
+            )
+        return tuple(allowed)
 
     async def run(
         self,
@@ -172,6 +226,8 @@ class HarnessPetal:
             upstream=tuple(UpstreamResult(r.petal, r.status.value, r.conclusion) for r in upstream),
             correlation_id=ctx.correlation_id,
             effort=self.effort,
+            role_prompt=self.prompt,
+            skills=await self._governed_skills(ctx),
         )
         try:
             done = await self.harness.execute(task)

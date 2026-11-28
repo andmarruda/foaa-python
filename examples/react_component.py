@@ -1,4 +1,7 @@
-"""Run locally: a coding agent writes a React component, `npm run build` verifies, FOAA governs.
+"""Run locally: grow the frontend flower from flower.yaml and build a React component.
+
+The agents are defined in examples/frontend/flower.yaml (persona, skills, policy, plan).
+This file only plugs in *who executes*: Claude Code or OpenCode.
 
     coder (Claude Code or OpenCode)  ->  build (npm run build)  ->  repair loop if red
 
@@ -32,23 +35,15 @@ import json
 from pathlib import Path
 
 from foaa import (
-    Anther,
-    CommandPetal,
     Evidence,
     HarnessAction,
     HarnessOutcome,
-    HarnessPetal,
-    HarnessPort,
     HarnessTask,
     InMemoryEventBus,
-    Policy,
-    RepairLoopReinference,
     Risk,
     RiskLevel,
-    StaticPlanning,
-    Step,
-    SubprocessRunner,
 )
+from foaa.seed import HarnessFactory, Seed
 
 OBJECTIVE = (
     "Create src/components/Counter.tsx: a typed React component with a label prop, "
@@ -113,6 +108,9 @@ class ClaudeCodeHarness:
         ]
         if allowed:
             command += ["--allowedTools", ",".join(allowed)]
+        if task.system_prompt:
+            # keeps Claude Code's own behavior and adds the petal's persona and skills
+            command += ["--append-system-prompt", task.system_prompt]
         if self.model:
             command += ["--model", self.model]
         code, output = await _run(command, self.cwd, self.timeout)
@@ -164,7 +162,8 @@ class OpenCodeHarness:
 
     async def execute(self, task: HarnessTask) -> HarnessOutcome:
         command = ["opencode", "run"] + (["--model", self.model] if self.model else [])
-        code, output = await _run([*command, _prompt(task)], self.cwd, self.timeout)
+        prompt = f"{task.system_prompt}\n\n{_prompt(task)}" if task.system_prompt else _prompt(task)
+        code, output = await _run([*command, prompt], self.cwd, self.timeout)
         return HarnessOutcome(
             conclusion=output.strip()[-3_000:] or "(no output)",
             succeeded=code == 0,
@@ -172,38 +171,23 @@ class OpenCodeHarness:
         )
 
 
-async def main(project: Path, harness_name: str, model: str | None) -> None:
-    harness: HarnessPort
-    if harness_name == "claude":
-        harness = ClaudeCodeHarness(project, model=model)
-        coder_policy = Policy.for_petal(
-            "coder",
-            tools={"claude/Read", "claude/Glob", "claude/Grep", "claude/Edit", "claude/Write"},
-            restricted={"claude/Bash*", "claude/WebFetch*"},
-        )
-    else:
-        harness = OpenCodeHarness(project, model=model)
-        coder_policy = Policy.for_petal("coder", restricted={"*.env*", "node_modules/*"})
+SEED = Path(__file__).parent / "frontend" / "flower.yaml"
+
+
+async def main(project: Path, harness_name: str, model: str | None, seed: Path) -> None:
+    harnesses: dict[str, HarnessFactory] = {
+        "claude": lambda options: ClaudeCodeHarness(project, model=model, **options),
+        "opencode": lambda options: OpenCodeHarness(project, model=model, **options),
+    }
+    data = dict(Seed.from_file(seed).data)
+    if harness_name != "claude":  # swap the runtime, keep the agent definition
+        data["petals"] = {
+            name: {**spec, "harness": harness_name} if spec.get("kind") == "harness" else spec
+            for name, spec in data["petals"].items()
+        }
 
     bus = InMemoryEventBus()
-    center = Anther(
-        "frontend",
-        petals=[
-            HarnessPetal("coder", harness, description="writes React code", policy=coder_policy),
-            CommandPetal(
-                "build",
-                SubprocessRunner(cwd=str(project)),
-                ["npm", "run", "build"],
-                policy=Policy.for_petal("build", tools={"command/npm"}),
-            ),
-        ],
-        planning=StaticPlanning(
-            [Step("coder", OBJECTIVE), Step("build", "Build the app", after=("coder",))]
-        ),
-        reinference=RepairLoopReinference({"build": "coder"}),
-        max_rounds=3,
-        bus=bus,
-    )
+    center = Seed(data, base_dir=seed.parent).grow(harnesses=harnesses, workdir=project, bus=bus)
 
     decision = await center.handle(OBJECTIVE)
 
@@ -220,5 +204,6 @@ if __name__ == "__main__":
     parser.add_argument("project", type=Path, help="path to a Vite React project")
     parser.add_argument("--harness", choices=["claude", "opencode"], default="claude")
     parser.add_argument("--model", help="e.g. sonnet / opus for Claude Code")
+    parser.add_argument("--seed", type=Path, default=SEED, help="flower definition")
     args = parser.parse_args()
-    asyncio.run(main(args.project.resolve(), args.harness, args.model))
+    asyncio.run(main(args.project.resolve(), args.harness, args.model, args.seed.resolve()))
