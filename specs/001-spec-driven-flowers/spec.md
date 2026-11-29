@@ -4,7 +4,7 @@
 
 **Created**: 2026-11-28
 
-**Status**: Draft
+**Status**: Ready for planning
 
 **Input**: User description: "Spec-driven flowers and a seeder agent. (1) A flower can receive a specification (Spec Kit spec.md: user stories + acceptance criteria) as its objective instead of a one-line text; petals receive the spec; the center completes only when every acceptance criterion is linked to evidence (spec-conformance reinference); a gardener review gate can approve the spec before implementation. (2) Agent definitions can be reusable files: besides prompt_file, a petal can reference an agent file (markdown with frontmatter: description, effort, skills, policy; body = persona) so the same agent is shared across flowers. (3) A global seeder agent turns a feature description or a spec into a valid flower.yaml: it is itself a FOAA flower (a harness petal writes the seed, a validation command checks it, the repair loop feeds validation errors back), and the generated seed requires gardener approval before it runs."
 
@@ -126,7 +126,7 @@ list of exact problems, without starting any agent.
 - **FR-003**: Every petal in a spec-driven run MUST receive the spec and the list of criteria.
 - **FR-004**: Petal results MUST be able to declare which criteria their evidence proves.
 - **FR-005**: The center MUST complete a spec-driven run only when every criterion is proven; otherwise it MUST send feedback naming the unproven criteria while rounds remain, then escalate naming them.
-- **FR-006**: A criterion MUST be provable by objective evidence only (e.g., a verification command) when the spec marks it so; [NEEDS CLARIFICATION: Q1 below].
+- **FR-006**: Any petal MAY claim a criterion with its evidence, and such claims count as proof; a criterion the spec marks as *objective* MUST be proven only by objective evidence (a verification command that passed).
 - **FR-007**: The final decision MUST list each criterion with the evidence that proves it (traceability).
 - **FR-008**: A flower definition MUST be able to require gardener approval of the spec before any petal runs; rejection or a missing gardener MUST stop the run.
 
@@ -140,7 +140,7 @@ list of exact problems, without starting any agent.
 **Seeder and validation**
 
 - **FR-013**: The system MUST offer a way to validate a flower definition without running any agent, reporting every problem with its exact location and a failure status.
-- **FR-014**: A seeder MUST turn a feature description or a spec into a proposed flower definition; [NEEDS CLARIFICATION: Q2 below].
+- **FR-014**: A seeder MUST turn a feature description or a spec into a proposed flower definition; when given only a description, it MUST also propose the spec, and the gardener approves spec and flower together.
 - **FR-015**: The seeder MUST itself run as a governed flower: its writer is a petal under policy, validation is objective evidence, and validation errors are fed back for repair within a bounded number of attempts.
 - **FR-016**: A seeder-proposed flower MUST NOT run until the gardener approves it; the approval MUST be recorded as an event.
 - **FR-017**: A proposed flower MUST NOT grant any agent capabilities beyond a ceiling set by the flower author for the seeder; exceeding it is a validation error and a high risk.
@@ -174,24 +174,9 @@ list of exact problems, without starting any agent.
 - Real harness adapters remain in examples for now; packaging them as optional extras is out of scope.
 - Distributed execution, bees, and durable state are out of scope for this feature.
 
-## Clarifications needed
+## Clarifications
 
-### Q1: What counts as proof of an acceptance criterion?
+### Session 2026-11-28
 
-**Context**: FR-006: "A criterion MUST be provable by objective evidence only when the spec marks it so."
-
-| Option | Answer | Implications |
-|--------|--------|--------------|
-| A | Any petal may claim a criterion; claims from agents count unless the criterion is marked "objective" | Flexible; agent claims are trusted by default, objective proof is opt-in per criterion |
-| B | Only objective evidence (a command that passed) counts for every criterion | Strongest guarantee; every criterion needs a test or check, more setup per spec |
-| C | Agent claims count but must be confirmed by a reviewer petal; objective proof is opt-in | Middle ground; adds a review step to every spec-driven flower |
-
-### Q2: What does the seeder generate?
-
-**Context**: FR-014: "A seeder MUST turn a feature description or a spec into a proposed flower definition."
-
-| Option | Answer | Implications |
-|--------|--------|--------------|
-| A | Only `flower.yaml`, reusing existing agent files, prompts, and skills | Simplest and safest; needs an agent catalogue to exist first |
-| B | `flower.yaml` plus new agent files and prompts when none fit | Fully self-service; more to review before approval |
-| C | `flower.yaml` plus a spec (when given only a description) | Brings spec-driven to every flower; the gardener approves spec and flower together |
+- Q: What counts as proof of an acceptance criterion? → A: Agent claims count; criteria marked *objective* require a verification command that passed (FR-006).
+- Q: What does the seeder generate? → A: `flower.yaml`, plus a spec when the input is only a description; spec and flower are approved together (FR-014).

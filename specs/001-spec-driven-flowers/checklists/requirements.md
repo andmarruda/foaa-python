@@ -13,7 +13,7 @@
 
 ## Requirement Completeness
 
-- [ ] No [NEEDS CLARIFICATION] markers remain
+- [x] No [NEEDS CLARIFICATION] markers remain
 - [x] Requirements are testable and unambiguous
 - [x] Success criteria are measurable
 - [x] Success criteria are technology-agnostic (no implementation details)
@@ -31,5 +31,5 @@
 
 ## Notes
 
-- Two clarifications open (Q1 proof of criteria, Q2 seeder output). Resolve before `/speckit-plan`.
+- Clarifications Q1 (proof of criteria) and Q2 (seeder output) resolved on 2026-11-28. All items pass.
 - Product vocabulary (flower, petal, gardener, seed) is the project's domain language, not implementation detail.
