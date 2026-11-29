@@ -1,3 +1,25 @@
+**You built one agent. Then five. Now they live in three harnesses, talk through duct tape, and you can't see what's happening between them.**
+
+A harness runs one agent well. But ask it to run a team, and the cracks show:
+
+- Your agents can't talk to each other.
+- Each one keeps its own memory, so the same knowledge lives in five places.
+- You can't trace a task across all of them.
+- When one fails, the whole flow breaks.
+- And switching models means rewriting everything.
+
+Nature solved this long ago. A flower has no boss, yet roots, light, wind and bees work as one system.
+
+Bees carry messages between flowers. Roots share one soil. Any light feeds the plant. And when the wind blows, the branches bend instead of breaking.
+
+FOAA turns those patterns into protocols, using tools that already exist: MCP, RAG, observability.
+
+Keep your harness. Keep your LLM. Docker didn't fail, it just wasn't built to run a fleet.
+
+**FOAA is the Kubernetes for your agents.**
+
+---
+
 <p align="center">
   🇺🇸 <a href="README.md">English</a> ·
   🇧🇷 <a href="readme-pt.md">Português</a> ·
