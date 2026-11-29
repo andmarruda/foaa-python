@@ -107,6 +107,8 @@ list of exact problems, without starting any agent.
 
 ### Edge Cases
 
+- A flower has no spec or `spec: null`: it runs in plain-objective mode exactly as today; spec approval and criteria checks are skipped.
+- Spec approval is required but the spec is null: loading fails, because there is nothing to approve.
 - A spec has no acceptance criteria: loading in spec-driven mode fails, saying criteria are required.
 - Two criteria share the same identifier: loading fails, naming the duplicate.
 - A petal claims evidence for a criterion that does not exist: the claim is ignored and reported as a low risk.
@@ -121,7 +123,7 @@ list of exact problems, without starting any agent.
 
 **Spec-driven flowers**
 
-- **FR-001**: A flower MUST accept a specification as its objective: a Spec Kit spec file or criteria written inline in the flower definition.
+- **FR-001**: A flower MUST accept a specification as its objective: a Spec Kit spec file or criteria written inline in the flower definition. The spec is optional (nullable): a flower with no spec, or `spec: null`, keeps today's behavior (plain objective, no criteria checks, no spec approval).
 - **FR-002**: The system MUST extract numbered acceptance criteria from a spec and reject a spec-driven run whose spec has none or repeats an identifier.
 - **FR-003**: Every petal in a spec-driven run MUST receive the spec and the list of criteria.
 - **FR-004**: Petal results MUST be able to declare which criteria their evidence proves.
@@ -140,7 +142,7 @@ list of exact problems, without starting any agent.
 **Seeder and validation**
 
 - **FR-013**: The system MUST offer a way to validate a flower definition without running any agent, reporting every problem with its exact location and a failure status.
-- **FR-014**: A seeder MUST turn a feature description or a spec into a proposed flower definition; when given only a description, it MUST also propose the spec, and the gardener approves spec and flower together.
+- **FR-014**: A seeder MUST turn a feature description or a spec into a proposed flower definition; when given only a description, it SHOULD also propose a spec, and the gardener approves spec and flower together; the author MAY ask for no spec, and the proposal then sets `spec: null`.
 - **FR-015**: The seeder MUST itself run as a governed flower: its writer is a petal under policy, validation is objective evidence, and validation errors are fed back for repair within a bounded number of attempts.
 - **FR-016**: A seeder-proposed flower MUST NOT run until the gardener approves it; the approval MUST be recorded as an event.
 - **FR-017**: A proposed flower MUST NOT grant any agent capabilities beyond a ceiling set by the flower author for the seeder; exceeding it is a validation error and a high risk.
@@ -180,3 +182,4 @@ list of exact problems, without starting any agent.
 
 - Q: What counts as proof of an acceptance criterion? → A: Agent claims count; criteria marked *objective* require a verification command that passed (FR-006).
 - Q: What does the seeder generate? → A: `flower.yaml`, plus a spec when the input is only a description; spec and flower are approved together (FR-014).
+- Q: Is the spec mandatory? → A: No, it is nullable; without a spec the flower keeps plain-objective behavior, and the seeder may propose `spec: null` when asked (FR-001, FR-014).
