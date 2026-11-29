@@ -1,3 +1,11 @@
+<p align="center">
+  🇺🇸 <a href="README.md">English</a> ·
+  🇧🇷 <a href="readme-pt.md">Português</a> ·
+  🇪🇸 <a href="readme-es.md">Español</a> ·
+  🇳🇱 <a href="readme-nl.md">Nederlands</a> ·
+  🇩🇪 <a href="readme-de.md">Deutsch</a>
+</p>
+
 **You built one agent. Then five. Now they live in three harnesses, talk through duct tape, and you can't see what's happening between them.**
 
 A harness runs one agent well. But ask it to run a team, and the cracks show:
@@ -19,14 +27,6 @@ Keep your harness. Keep your LLM. Docker didn't fail, it just wasn't built to ru
 **FOAA is the Kubernetes for your agents.**
 
 ---
-
-<p align="center">
-  🇺🇸 <a href="README.md">English</a> ·
-  🇧🇷 <a href="readme-pt.md">Português</a> ·
-  🇪🇸 <a href="readme-es.md">Español</a> ·
-  🇳🇱 <a href="readme-nl.md">Nederlands</a> ·
-  🇩🇪 <a href="readme-de.md">Deutsch</a>
-</p>
 
 # 🌸 FOAA — Flower-Orchestrated Agent Architecture
 
