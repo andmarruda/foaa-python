@@ -51,6 +51,18 @@ ALLOWED_DEPENDENCIES: dict[str, set[str]] = {
         "foaa.flowers.runtime",
         "foaa.flowers.petals",
     },
+    # Seeds turn a flower definition (data) into a center: the top of the stack.
+    "foaa.seed": {
+        "foaa.common",
+        "foaa.edd",
+        "foaa.governance",
+        "foaa.flowers.common",
+        "foaa.flowers.root",
+        "foaa.flowers.branches",
+        "foaa.flowers.runtime",
+        "foaa.flowers.petals",
+        "foaa.flowers.anther",
+    },
 }
 
 # Third-party packages that belong in adapters, never in the core (Constitution, IV).

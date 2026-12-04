@@ -1,0 +1,52 @@
+# A frontend flower: who the agents are, how they work together, what they may touch.
+# Nothing here says who executes: harnesses are plugged in when the seed grows.
+#
+#   uv run python examples/react_component.py ./react-demo
+
+version: 1
+flower: frontend
+
+center:
+  # No model: the center plans and reasons again with deterministic rules.
+  max_rounds: 3
+  planning:
+    steps:
+      - petal: coder
+        instruction: "{objective}"
+      - petal: build
+        instruction: Build the app and report errors
+        after: [coder]
+  reinference:
+    repair:
+      build: coder          # a failing build sends its output back to the coder
+    escalate_at: high       # any HIGH risk (e.g. a tool outside policy) goes to the gardener
+
+petals:
+  coder:
+    kind: harness
+    harness: claude         # registered at grow time: claude, opencode, ...
+    description: Senior React engineer who writes small, typed components
+    effort: medium
+    prompt_file: prompts/coder.md
+    skills:
+      - skills/react-conventions/SKILL.md
+    policy:
+      skills: [react-*]
+      tools:
+        - claude/Read
+        - claude/Glob
+        - claude/Grep
+        - claude/Edit
+        - claude/Write
+      restricted:
+        - claude/Bash*
+        - claude/WebFetch*
+      max_steps: 8
+      max_tool_calls: 40
+
+  build:
+    kind: command
+    description: Objective evidence, the app compiles
+    command: [npm, run, build]
+    policy:
+      tools: [command/npm]
