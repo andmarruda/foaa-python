@@ -7,6 +7,7 @@ provider SDK. Install the matching extra for the client: ``foaa[anthropic]``,
 """
 
 from foaa.adapters.anthropic_messages import AnthropicModel
+from foaa.adapters.factory import create_model
 from foaa.adapters.openai_compatible import OpenAICompatibleModel
 
-__all__ = ["AnthropicModel", "OpenAICompatibleModel"]
+__all__ = ["AnthropicModel", "OpenAICompatibleModel", "create_model"]

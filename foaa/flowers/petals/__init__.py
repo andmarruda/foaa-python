@@ -24,6 +24,12 @@ from foaa.flowers.petals.harness import (
 )
 from foaa.flowers.petals.petal import PETAL_CONTRACT, ModelPetal, Petal
 from foaa.flowers.petals.port import PetalPort
+from foaa.flowers.petals.stdio import (
+    StdioHarness,
+    action_from_json,
+    outcome_from_json,
+    task_to_json,
+)
 
 __all__ = [
     "PETAL_CONTRACT",
@@ -39,6 +45,10 @@ __all__ = [
     "ModelPetal",
     "Petal",
     "PetalPort",
+    "StdioHarness",
     "SubprocessRunner",
     "UpstreamResult",
+    "action_from_json",
+    "outcome_from_json",
+    "task_to_json",
 ]

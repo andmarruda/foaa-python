@@ -150,6 +150,50 @@ FOAA is **fractal**. A manager governs petals. A bee governs flowers. Higher-lev
 
 Stay tuned: modules, examples, and documentation will grow here, season by season. 🌱
 
+### Quickstart: configure once, run from anywhere
+
+FOAA ships no harness: it governs the ones you already use. Install it with the plugins you want:
+
+```bash
+git clone https://github.com/andmarruda/foaa-python && cd foaa-python
+uv tool install -e ".[cli]" \
+  --with-editable packages/foaa-harness-claude-code \
+  --with-editable packages/foaa-harness-opencode
+
+foaa harnesses        # claude, opencode
+```
+
+Put a flower in your catalog and run it in any project folder:
+
+```bash
+mkdir -p ~/.config/foaa/flowers
+cp -r examples/flowers/oss-research ~/.config/foaa/flowers/
+
+cd ~/code/my-project
+foaa run oss-research "Prepare this project to be released as open source"
+```
+
+You watch every agent work live: which petal started, each tool it used, denials, and the decision.
+Exit status is `0` completed, `2` escalated to you, `1` invalid input; `--json` and `--out plan.md`
+are there for CI and reports.
+
+| Command | What it does |
+|---|---|
+| `foaa run <flower> "<objective>"` | Runs a flower; flowers are found by path, in `./.foaa/`, or in `~/.config/foaa/flowers/` |
+| `foaa validate <flower>` | Checks a flower without starting any agent |
+| `foaa flowers` / `foaa harnesses` | Lists your flowers and the harnesses FOAA can use |
+
+Optional `~/.config/foaa/config.yaml` aliases harnesses and declares models:
+
+```yaml
+harnesses:
+  cheap:   { plugin: opencode, options: { model: openrouter/deepseek/deepseek-chat } }
+  fast:    { plugin: opencode, options: { model: fireworks-ai/accounts/fireworks/models/glm-5p1 } }
+  mine:    { command: [my-harness] }        # any executable speaking the stdio contract
+models:
+  router:  { preset: openrouter, model: deepseek/deepseek-chat }   # OPENROUTER_API_KEY
+```
+
 ---
 
 ## 📖 The Book

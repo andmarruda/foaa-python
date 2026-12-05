@@ -46,7 +46,7 @@ def test_center_depends_on_the_petal_port_not_an_implementation() -> None:
 
 def test_harness_petals_never_run_their_own_model_loop() -> None:
     """Harness and command petals delegate execution; they never talk to a model directly."""
-    for name in ("harness.py", "command.py"):
+    for name in ("harness.py", "command.py", "stdio.py"):
         modules = _imported_modules(PETALS / name)
         assert "foaa.flowers.runtime" not in modules, f"{name} must not use the native harness"
         source = (PETALS / name).read_text(encoding="utf-8")
@@ -79,3 +79,17 @@ def test_package_does_not_describe_itself_as_a_harness() -> None:
     pyproject = tomllib.loads((PACKAGE.parent / "pyproject.toml").read_text(encoding="utf-8"))
     description = pyproject["project"]["description"].lower()
     assert "and harness" not in description
+
+
+def test_foaa_never_imports_a_harness_plugin() -> None:
+    """Spec 002: harnesses are plugins discovered at runtime, never dependencies of FOAA."""
+    for path in PACKAGE.rglob("*.py"):
+        for module in _imported_modules(path):
+            assert not module.startswith("foaa_harness"), f"{path.name} imports {module}"
+
+
+def test_shipped_plugins_register_themselves() -> None:
+    from importlib.metadata import entry_points
+
+    names = {ep.name for ep in entry_points(group="foaa.harnesses")}
+    assert {"claude", "opencode"} <= names

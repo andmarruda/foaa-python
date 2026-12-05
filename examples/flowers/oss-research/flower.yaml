@@ -1,0 +1,68 @@
+# Open-source readiness: a research team that reads your project and the web, then plans the launch.
+#
+#   cp -r examples/flowers/oss-research ~/.config/foaa/flowers/
+#   cd ~/code/my-project
+#   foaa run oss-research "Prepare this project to be released as open source"
+#
+# Three researchers work in parallel; the maintainer cross-checks them and writes
+# OPEN_SOURCE_PLAN.md in the project folder. Nobody can run commands or edit your code.
+
+version: 1
+flower: oss-research
+
+center:
+  max_rounds: 2
+  planning:
+    steps:
+      - petal: landscape
+        instruction: "Map similar open-source projects and where this one fits. Objective: {objective}"
+      - petal: licensing
+        instruction: "Recommend a license and contribution model for this project. Objective: {objective}"
+      - petal: community
+        instruction: "Plan how this project attracts and keeps contributors. Objective: {objective}"
+      - petal: maintainer
+        instruction: "Cross-check the research and write OPEN_SOURCE_PLAN.md. Objective: {objective}"
+        after: [landscape, licensing, community]
+  reinference:
+    escalate_at: high
+
+petals:
+  landscape:
+    kind: harness
+    harness: claude
+    description: Maps the open-source landscape around the project
+    prompt_file: agents/landscape.md
+    effort: medium
+    policy: &researcher
+      tools: [claude/Read, claude/Glob, claude/Grep, claude/WebSearch, claude/WebFetch]
+      restricted: [claude/Bash*, claude/Edit*, claude/Write*, claude/NotebookEdit*]
+      max_steps: 10
+      max_tool_calls: 60
+
+  licensing:
+    kind: harness
+    harness: claude
+    description: Chooses a license and checks dependency compatibility
+    prompt_file: agents/licensing.md
+    effort: medium
+    policy: *researcher
+
+  community:
+    kind: harness
+    harness: claude
+    description: Designs governance, docs and channels for contributors
+    prompt_file: agents/community.md
+    effort: medium
+    policy: *researcher
+
+  maintainer:
+    kind: harness
+    harness: claude
+    description: Senior maintainer who cross-checks the research and writes the plan
+    prompt_file: agents/maintainer.md
+    effort: medium
+    policy:
+      tools: [claude/Read, claude/Glob, claude/Grep, claude/Write]
+      restricted: [claude/Bash*, claude/Edit*, claude/WebSearch*, claude/WebFetch*]
+      max_steps: 8
+      max_tool_calls: 40

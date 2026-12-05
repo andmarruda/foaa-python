@@ -7,6 +7,7 @@ from foaa import (
     CommandPetal,
     HarnessAction,
     HarnessPetal,
+    HarnessTask,
     InMemoryEventBus,
     Policy,
     RiskLevel,
@@ -239,3 +240,23 @@ async def test_harness_petal_has_the_same_definition_setters_as_a_model_petal() 
     task = harness.tasks[0]
     assert (task.role_prompt, task.effort, petal.description) == ("role", "high", "desc")
     assert [s.name for s in task.skills] == ["s"]
+
+
+# -- live reporting (spec 002, FR-006) ----------------------------------------------------------
+
+
+async def test_tool_use_reported_while_running_is_published_live() -> None:
+    async def work(task: HarnessTask) -> object:
+        assert task.report is not None
+        await task.report(HarnessAction("claude/WebSearch", read_only=True))
+        await task.report(HarnessAction("claude/WebFetch", read_only=True))
+        return outcome("found it")
+
+    ctx = _ctx()
+    await HarnessPetal("researcher", FakeHarness(work)).run(Assignment("researcher", "x"), ctx)
+
+    called = ctx.bus.events(event_types.TOOL_CALLED)  # type: ignore[attr-defined]
+    assert [e.payload["tool"] for e in called] == ["claude/WebSearch", "claude/WebFetch"]
+    assert all(e.payload["executor"] == "harness" for e in called)
+    assert all(e.attributes["agent.name"] == "researcher" for e in called)
+    assert all("arguments" not in e.payload for e in called)

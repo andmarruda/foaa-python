@@ -51,6 +51,17 @@ ALLOWED_DEPENDENCIES: dict[str, set[str]] = {
         "foaa.flowers.runtime",
         "foaa.flowers.petals",
     },
+    # The CLI wires config, plugins and seeds: the very top, nothing imports it.
+    "foaa.cli": {
+        "foaa.common",
+        "foaa.edd",
+        "foaa.governance",
+        "foaa.flowers.common",
+        "foaa.flowers.petals",
+        "foaa.flowers.anther",
+        "foaa.seed",
+        "foaa.adapters",
+    },
     # Seeds turn a flower definition (data) into a center: the top of the stack.
     "foaa.seed": {
         "foaa.common",
@@ -64,6 +75,8 @@ ALLOWED_DEPENDENCIES: dict[str, set[str]] = {
         "foaa.flowers.anther",
     },
 }
+
+PROVIDER_IMPORT_ALLOWED = {"adapters/factory.py"}
 
 # Third-party packages that belong in adapters, never in the core (Constitution, IV).
 PROVIDER_PACKAGES = {
@@ -133,6 +146,10 @@ def test_layers_only_depend_downwards(path: Path) -> None:
 
 @pytest.mark.parametrize("path", SOURCES, ids=lambda p: str(p.relative_to(PACKAGE.parent)))
 def test_core_is_provider_agnostic(path: Path) -> None:
+    # ADR 0007: the CLI builds clients from config, so exactly one adapter module may import
+    # provider SDKs, lazily and behind optional extras. The library itself never does.
+    if path.relative_to(PACKAGE).as_posix() in PROVIDER_IMPORT_ALLOWED:
+        return
     roots = {name.split(".")[0] for name in _imports(path)}
     leaked = roots & PROVIDER_PACKAGES
     assert not leaked, f"{path.name} imports provider packages {leaked}; move them to an adapter"

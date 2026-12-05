@@ -15,7 +15,7 @@ Governance happens at two moments, because FOAA cannot intercept a harness' own 
 
 from __future__ import annotations
 
-from collections.abc import Iterable, Sequence
+from collections.abc import Awaitable, Callable, Iterable, Sequence
 from dataclasses import dataclass, field
 from typing import Protocol, runtime_checkable
 
@@ -88,6 +88,11 @@ class HarnessTask:
     effort: str = DEFAULT_EFFORT  # "low" | "medium" | "high" | ...; the adapter maps it
     role_prompt: str = ""  # who this agent is: the petal's definition, not the task
     skills: tuple[Skill, ...] = ()  # only the skills the policy allows
+    # Call while running to report each tool use live (name only); never part of the contract
+    # sent to external processes. The post-hoc audit still checks the final list of actions.
+    report: Callable[[HarnessAction], Awaitable[None]] | None = field(
+        default=None, compare=False, repr=False
+    )
 
     @property
     def system_prompt(self) -> str:
@@ -188,6 +193,21 @@ class HarnessPetal:
         self.effort = effort
         return self
 
+    def _live_reporter(self, ctx: RunContext) -> Callable[[HarnessAction], Awaitable[None]]:
+        async def report(action: HarnessAction) -> None:
+            await self._emit(
+                ctx,
+                types.TOOL_CALLED,
+                {
+                    "tool": action.target,
+                    "petal": self.name,
+                    "read_only": action.read_only,
+                    "executor": "harness",
+                },
+            )
+
+        return report
+
     async def _governed_skills(self, ctx: RunContext) -> tuple[Skill, ...]:
         allowed: list[Skill] = []
         for skill in self.skills:
@@ -228,6 +248,7 @@ class HarnessPetal:
             effort=self.effort,
             role_prompt=self.prompt,
             skills=await self._governed_skills(ctx),
+            report=self._live_reporter(ctx),
         )
         try:
             done = await self.harness.execute(task)

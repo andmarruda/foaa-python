@@ -1,0 +1,21 @@
+[build-system]
+requires = ["hatchling>=1.24"]
+build-backend = "hatchling.build"
+
+[project]
+name = "foaa-harness-claude-code"
+version = "0.1.0"
+description = "Claude Code as a FOAA harness: run petals with `claude -p`, governed by FOAA."
+readme = "README.md"
+requires-python = ">=3.11"
+license = { text = "MIT" }
+dependencies = ["foaa"]
+
+[project.entry-points."foaa.harnesses"]
+claude = "foaa_harness_claude_code:create"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/foaa_harness_claude_code"]
+
+[tool.uv.sources]
+foaa = { workspace = true }
